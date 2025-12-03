@@ -80,6 +80,10 @@ static unsigned int *syncro = NULL;
 static unsigned int *id_msg = NULL;
 static float *ft_x=NULL,*ft_y=NULL,*ft_z=NULL,*t_x=NULL,*t_y=NULL,*t_z=NULL;
 
+/****** SHM SYNC CONSTANTS *****/
+#define RFT_START_MEASURING_TAG 1
+#define RFT_RESET_BIAS 2
+
 /**********************************************************************
  * UTILS
  *********************************************************************/
@@ -305,13 +309,21 @@ void rft_ec02_run(const char *ifname)
     /******** CYCLIC LOOP ********/
     while (runMainLoop)
     {
-        if(*syncro==1)
-        {
-            configCmdType = CMD_SET_BIAS;
-            configParam[0] = 1;
-            configParam[1] = configParam[2] = 0;
-            *syncro = 0;
-            printf("Reset bias \r\n");
+        switch (*syncro) {
+            case RFT_START_MEASURING_TAG:
+                configCmdType = CMD_FT_CONT;
+                printf("Start measuring \r\n");
+                *syncro = RFT_RESET_BIAS;
+                break;
+            case RFT_RESET_BIAS:
+                configCmdType = CMD_SET_BIAS;
+                configParam[0] = 1;
+                configParam[1] = configParam[2] = 0;
+                *syncro = 0;
+                printf("Reset bias \r\n");
+                break;
+            default:
+                break;
         }
 
         write_RFT_command();
